@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Past Tense Game 1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Kaku Gothic Pro",Meiryo,sans-serif;
+  background:#f5f5f5;
+  padding:20px;
+  font-size:18px;
+}
+h1{font-size:22px;}
+.name{margin-bottom:14px;}
+
+.mode button{
+  padding:8px 14px;
+  margin-right:6px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+.active{background:#4cafef;color:#fff;}
+
+.card{
+  background:#fff;
+  padding:16px;
+  margin-bottom:20px;
+  border-radius:10px;
+}
+.jp{margin-bottom:6px;font-weight:500;}
+.mark{margin-left:6px;font-size:20px;}
+
+.words,.answer{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  min-height:44px;
+}
+.word{
+  padding:8px 12px;
+  border:1px solid #999;
+  border-radius:8px;
+  cursor:pointer;
+  background:#fff;
+}
+
+.sentence{
+  margin-top:8px;
+  font-size:20px;
+  font-weight:500;
+}
+
+.slash{margin-top:6px;}
+.answer-line{
+  margin-top:14px;
+  width:100%;
+  height:28px;
+  border-bottom:2px solid #000;
+}
+
+.controls{margin-top:10px;}
+.controls button{
+  padding:8px 14px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+.print{background:#777;color:#fff;}
+
+@media print{
+  .mode,.controls,.words,.answer,.sentence,.mark{display:none;}
+  body{background:#fff;}
+}
+</style>
+</head>
+
+<body>
+
+<h1>Past Tense Game 1</h1>
+<div class="name">Name: ________________________________</div>
+
+<div class="mode">
+  <button id="btnGame" class="active" onclick="setMode('game')">🎮 Game</button>
+  <button id="btnPrint" onclick="setMode('print')">🖨 Print</button>
+</div>
+
+<div id="game"></div>
+
+<div class="controls">
+  <button class="print" onclick="window.print()">印刷</button>
+</div>
+
+<script>
+const QUESTIONS = [
+ {jp:"私は昨日宿題をしました。", en:"I did my homework yesterday."},
+ {jp:"あなたは昨日宿題をしましたか？", en:"Did you do your homework yesterday?"},
+ {jp:"あなたはいつ宿題をしましたか？", en:"When did you do your homework?"},
+ {jp:"ノアくんは宿題をしませんでした。", en:"Noah didn't do his homework."},
+ {jp:"彼はなぜ宿題をしなかったのですか？", en:"Why didn't he do his homework?"}
+];
+
+let MODE="game";
+const game=document.getElementById("game");
+
+function splitWords(s){
+  return s.replace(/([?.])/g," $1").split(" ");
+}
+function shuffleStrong(a){
+  return a.map(v=>[Math.random(),v])
+          .sort((x,y)=>x[0]-y[0])
+          .map(v=>v[1]);
+}
+function formatWord(w){
+  if(w==="I"||w==="Noah") return w;
+  return w.toLowerCase();
+}
+function updateCapital(ans){
+  [...ans.children].forEach((el,i)=>{
+    let t=el.textContent.toLowerCase();
+    if(i===0||t==="i"||t==="noah"){
+      el.textContent=t.charAt(0).toUpperCase()+t.slice(1);
+    }else{
+      el.textContent=t;
+    }
+  });
+}
+
+function setMode(m){
+  MODE=m;
+  document.getElementById("btnGame").classList.toggle("active",m==="game");
+  document.getElementById("btnPrint").classList.toggle("active",m==="print");
+  render();
+}
+
+function render(){
+  game.innerHTML="";
+
+  QUESTIONS.forEach((q,i)=>{
+    const card=document.createElement("div");
+    card.className="card";
+
+    const jp=document.createElement("div");
+    jp.className="jp";
+    jp.textContent=`${i+1}) ${q.jp}`;
+
+    const mark=document.createElement("span");
+    mark.className="mark";
+    jp.appendChild(mark);
+    card.appendChild(jp);
+
+    if(MODE==="print"){
+      const slash=document.createElement("div");
+      slash.className="slash";
+      slash.textContent=shuffleStrong(splitWords(q.en)).join(" / ");
+      card.appendChild(slash);
+
+      const line=document.createElement("div");
+      line.className="answer-line";
+      card.appendChild(line);
+    }else{
+      const words=document.createElement("div");
+      words.className="words";
+      const answer=document.createElement("div");
+      answer.className="answer";
+
+      const correct=splitWords(q.en);
+      shuffleStrong(correct.map(formatWord)).forEach(w=>{
+        const b=document.createElement("div");
+        b.className="word";
+        b.textContent=w;
+        b.onclick=()=>{
+          if(b.parentElement===words){
+            answer.appendChild(b);
+          }else{
+            words.appendChild(b);
+          }
+          updateCapital(answer);
+          checkOne(card,answer,correct,q.en,mark);
+        };
+        words.appendChild(b);
+      });
+
+      card.appendChild(words);
+      card.appendChild(answer);
+    }
+
+    game.appendChild(card);
+  });
+}
+
+function checkOne(card,answer,correct,full,mark){
+  const user=[...answer.children].map(x=>x.textContent).join(" ");
+  const right=correct.join(" ");
+
+  if(user.toLowerCase()===right.toLowerCase()){
+    mark.textContent="✅";
+
+    const s=document.createElement("div");
+    s.className="sentence";
+    s.textContent=full;
+    card.appendChild(s);
+
+    card.querySelector(".words")?.remove();
+    card.querySelector(".answer")?.remove();
+  }else if(answer.children.length===correct.length){
+    mark.textContent="✖️";
+  }
+}
+
+render();
+</script>
+
+</body>
+</html>
